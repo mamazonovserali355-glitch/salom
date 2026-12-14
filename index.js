@@ -1,4 +1,4 @@
-const vocabSets = [
+const satEnglishSets = [
     {
         name: "Set 1",
         words: [
@@ -481,57 +481,254 @@ const vocabSets = [
     }
 ];
 
-let unlockedCount = parseInt(localStorage.getItem('sat_unlocked_sets')) || 1;
-let bestScores = JSON.parse(localStorage.getItem('sat_best_scores')) || {};
+const subjectsConfig = {
+    sat_english: {
+        id: "sat_english",
+        title: "SAT: English — Vocabulary",
+        desc: "Har bir Set da 25 ta so‘z. Keyingi Set ni ochish uchun kamida 15 ta to‘g‘ri javob toping.",
+        breadcrumb: "Bosh sahifa / SAT / SAT: English",
+        type: "vocab",
+        sequentialLock: true,
+        useCertGrading: false,
+        passScore: 15,
+        sets: satEnglishSets
+    },
+    sat_math: {
+        id: "sat_math",
+        title: "SAT: Math",
+        desc: "SAT Matematika bo‘limi. Yangi mavzu va testlar bosqichma-bosqich qo‘shiladi.",
+        breadcrumb: "Bosh sahifa / SAT / SAT: Math",
+        type: "math",
+        sequentialLock: false,
+        useCertGrading: false,
+        passScore: 1,
+        sets: [
+            {
+                name: "Modul 1: Algebra & Funksiyalar",
+                meta: "Kirish bo‘limi (testlar keyin qo‘shiladi)",
+                noteTitle: "SAT Math — Algebra va Chiziqli tenglamalar",
+                noteText: "Bu bo‘limga keyinroq SAT Math test savollari qo‘shiladi. Hozircha namunaviy sinov testini topshirib ko‘rishingiz mumkin.",
+                questions: [
+                    {
+                        q: "Agar 2x + 6 = 14 bo‘lsa, x ning qiymatini toping:",
+                        options: ["x = 4", "x = 10", "x = 3", "x = 8"],
+                        correct: "x = 4",
+                        explanation: "2x = 14 - 6 = 8 => x = 4."
+                    },
+                    {
+                        q: "f(x) = 3x - 5 funksiya uchun f(4) qiymati nechaga teng?",
+                        options: ["7", "17", "-7", "12"],
+                        correct: "7",
+                        explanation: "f(4) = 3(4) - 5 = 12 - 5 = 7."
+                    }
+                ]
+            }
+        ]
+    },
+    cert_topics: {
+        id: "cert_topics",
+        title: "Milliy Sertifikat — Mavzuga doir misollar",
+        desc: "Istalgan mavzuni tanlang (barchasi ochiq). Test yakunida baho va xato qilgan misollaringizni ko‘rishingiz mumkin.",
+        breadcrumb: "Bosh sahifa / Milliy Sertifikat / Mavzuga doir misollar",
+        type: "cert_topic",
+        sequentialLock: false,
+        useCertGrading: true,
+        sets: certMathTopics
+    },
+    cert_mocks: {
+        id: "cert_mocks",
+        title: "Milliy Sertifikat — Imtihon variantlari (10 ta)",
+        desc: "Haqiqiy imtihon darajasidagi murakkab variantlar. Yakunda A+, A, B+, B, C+, C baho va zaif mavzular bo‘yicha tavsiya beriladi.",
+        breadcrumb: "Bosh sahifa / Milliy Sertifikat / Imtihon variantlari",
+        type: "cert_mock",
+        sequentialLock: false,
+        useCertGrading: true,
+        sets: certMathMocks
+    }
+};
 
+let progressData = JSON.parse(localStorage.getItem("edu_platform_progress_v2")) || {};
+
+function ensureSubjectProgress(subId) {
+    if (!progressData[subId]) {
+        progressData[subId] = {
+            unlockedCount: 1,
+            bestScores: {},
+            bestGrades: {}
+        };
+    }
+    return progressData[subId];
+}
+
+function saveProgress() {
+    localStorage.setItem("edu_platform_progress_v2", JSON.stringify(progressData));
+}
+
+// Milliy Sertifikat foiz asosida daraja hisoblash (A+, A, B+, B, C+, C)
+function calculateCertGrade(scoreVal, totalVal) {
+    const pct = totalVal > 0 ? (scoreVal / totalVal) * 100 : 0;
+    if (pct >= 90) return { grade: "A+", label: "A+ (Eng yuqori daraja)", color: "#059669", passed: true };
+    if (pct >= 80) return { grade: "A", label: "A (A’lo daraja)", color: "#10b981", passed: true };
+    if (pct >= 72) return { grade: "B+", label: "B+ (Yuqori daraja)", color: "#2563eb", passed: true };
+    if (pct >= 65) return { grade: "B", label: "B (Yaxshi daraja)", color: "#3b82f6", passed: true };
+    if (pct >= 56) return { grade: "C+", label: "C+ (O‘rta-yuqori daraja)", color: "#d97706", passed: true };
+    if (pct >= 46) return { grade: "C", label: "C (Bazaviy sertifikat darajasi)", color: "#f59e0b", passed: true };
+    return { grade: "Sertifikatsiz", label: "Ball yetarli emas (46% dan past)", color: "#ef4444", passed: false };
+}
+
+let currentSubjectId = "sat_english";
 let currentSetIndex = 0;
 let quizQuestions = [];
 let currentQIndex = 0;
 let score = 0;
+let userMistakes = [];
+let elapsedSeconds = 0;
+let timerInterval = null;
 
-const allTranslations = vocabSets.flatMap(s => s.words.map(w => w.uz));
+const allEnglishTranslations = satEnglishSets.flatMap(s => s.words.map(w => w.uz));
 
 function switchView(viewId) {
-    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.getElementById(viewId).classList.add('active');
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(viewId).classList.add("active");
 }
 
-function showHome() {
+function setBreadcrumb(text) {
+    document.getElementById("breadcrumb").innerText = text || "";
+}
+
+function stopTimer() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+}
+
+function formatTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, "0");
+    const s = String(sec % 60).padStart(2, "0");
+    return `${m}:${s}`;
+}
+
+function startTimer() {
+    stopTimer();
+    elapsedSeconds = 0;
+    document.getElementById("quiz-timer").innerText = `⏱ ${formatTime(elapsedSeconds)}`;
+    timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        document.getElementById("quiz-timer").innerText = `⏱ ${formatTime(elapsedSeconds)}`;
+    }, 1000);
+}
+
+function showTrackView() {
+    stopTimer();
+    setBreadcrumb("Bosh sahifa");
+    updateSummaries();
+    switchView("track-view");
+}
+
+function openSatMenu() {
+    stopTimer();
+    setBreadcrumb("Bosh sahifa / SAT");
+    updateSummaries();
+    switchView("sat-menu-view");
+}
+
+function openCertMenu() {
+    stopTimer();
+    setBreadcrumb("Bosh sahifa / Milliy Sertifikat");
+    updateSummaries();
+    switchView("cert-menu-view");
+}
+
+function updateSummaries() {
+    const enProg = ensureSubjectProgress("sat_english");
+    const topicsProg = ensureSubjectProgress("cert_topics");
+    const mocksProg = ensureSubjectProgress("cert_mocks");
+
+    const passedEn = Object.values(enProg.bestScores).filter(v => v >= 15).length;
+    document.getElementById("sat-en-summary").innerText = `16 Set • ${passedEn} ta o‘tilgan`;
+
+    const doneTopics = Object.keys(topicsProg.bestScores).length;
+    document.getElementById("cert-topics-summary").innerText = `7 ta mavzu • ${doneTopics} tasi ishlangan`;
+
+    const doneMocks = Object.keys(mocksProg.bestScores).length;
+    document.getElementById("cert-mocks-summary").innerText = `10 ta variant • ${doneMocks} tasi ishlangan`;
+}
+
+function openSubject(subId) {
+    stopTimer();
+    currentSubjectId = subId;
+    const sub = subjectsConfig[subId];
+    setBreadcrumb(sub.breadcrumb);
+
+    document.getElementById("subject-title").innerText = sub.title;
+    document.getElementById("subject-desc").innerText = sub.desc;
+
+    const backBtn = document.getElementById("back-from-sets-btn");
+    if (subId === "sat_english" || subId === "sat_math") {
+        backBtn.innerText = "← SAT bo‘limlariga";
+        backBtn.onclick = openSatMenu;
+    } else if (subId === "cert_topics" || subId === "cert_mocks") {
+        backBtn.innerText = "← Milliy sertifikat menyusiga";
+        backBtn.onclick = openCertMenu;
+    } else {
+        backBtn.innerText = "← Yo‘nalishlarga qaytish";
+        backBtn.onclick = showTrackView;
+    }
+
     renderSets();
-    switchView('home-view');
+    switchView("home-view");
+}
+
+function showSubjectHome() {
+    openSubject(currentSubjectId);
 }
 
 function renderSets() {
-    const container = document.getElementById('sets-container');
-    container.innerHTML = '';
+    const sub = subjectsConfig[currentSubjectId];
+    const prog = ensureSubjectProgress(currentSubjectId);
+    const container = document.getElementById("sets-container");
+    container.innerHTML = "";
 
-    vocabSets.forEach((set, idx) => {
-        const isLocked = idx >= unlockedCount;
-        const best = bestScores[idx];
-        const card = document.createElement('div');
-        card.className = `set-card ${isLocked ? 'locked' : ''}`;
-        
-        let badgeHtml = '';
+    sub.sets.forEach((set, idx) => {
+        const isLocked = sub.sequentialLock && idx >= prog.unlockedCount;
+        const best = prog.bestScores[idx];
+        const bestGrade = prog.bestGrades[idx];
+        const card = document.createElement("div");
+        card.className = `set-card ${isLocked ? "locked" : ""}`;
+
+        const totalQ = sub.type === "vocab" ? 25 : set.questions.length;
+        const itemCountText = sub.type === "vocab"
+            ? "25 ta SAT so‘zi"
+            : (set.meta || `${totalQ} ta savol (50 tagacha kengaytiriladi)`);
+
+        let badges = "";
         if (isLocked) {
-            badgeHtml = `<span class="badge badge-lock">🔒 Qulflangan</span>`;
-        } else if (best !== undefined && best > 14) {
-            badgeHtml = `<span class="badge badge-pass">✓ O'tilgan (${best}/25)</span>`;
+            badges = `<span class="badge badge-lock">🔒 Qulflangan</span>`;
+        } else if (best !== undefined) {
+            const passed = sub.useCertGrading ? bestGrade && bestGrade !== "Sertifikatsiz" : best >= sub.passScore;
+            badges += `<span class="badge ${passed ? "badge-pass" : "badge-open"}">Natija: ${best}/${totalQ}</span>`;
+            if (sub.useCertGrading && bestGrade) {
+                badges += `<span class="badge badge-warning">Daraja: ${bestGrade}</span>`;
+            }
         } else {
-            badgeHtml = `<span class="badge badge-open">Ochiq ${best !== undefined ? `(${best}/25)` : ''}</span>`;
+            badges = `<span class="badge badge-open">Ochiq</span>`;
         }
 
         card.innerHTML = `
-            <div class="set-title">
-                <span>${set.name}</span>
-                <span>${isLocked ? '🔒' : '📖'}</span>
+            <div>
+                <div class="set-title">
+                    <span>${set.name}</span>
+                    <span>${isLocked ? "🔒" : "📖"}</span>
+                </div>
+                <div class="set-status">${itemCountText}</div>
             </div>
-            <div class="set-status">25 ta SAT so'zi</div>
-            ${badgeHtml}
+            <div class="badge-row">${badges}</div>
         `;
 
         card.onclick = () => {
             if (isLocked) {
-                alert(`Avval ${vocabSets[idx - 1].name} bo'limidan kamida 15 ta (14 tadan ko'p) to'g'ri javob topishingiz kerak!`);
+                alert(`Avval ${sub.sets[idx - 1].name} bo‘limidan kamida ${sub.passScore} ta to‘g‘ri javob toping!`);
             } else {
                 openStudy(idx);
             }
@@ -542,23 +739,61 @@ function renderSets() {
 }
 
 function openStudy(setIdx) {
+    stopTimer();
     currentSetIndex = setIdx;
-    const set = vocabSets[setIdx];
-    document.getElementById('study-title').innerText = `${set.name} — So'zlarni takrorlash`;
-    
-    const tbody = document.getElementById('study-table-body');
-    tbody.innerHTML = '';
-    set.words.forEach((w, i) => {
-        tbody.innerHTML += `
-            <tr>
-                <td>${i + 1}</td>
-                <td class="word-en">${w.en}</td>
-                <td>${w.uz}</td>
-            </tr>
-        `;
-    });
+    const sub = subjectsConfig[currentSubjectId];
+    const set = sub.sets[setIdx];
 
-    switchView('study-view');
+    setBreadcrumb(`${sub.breadcrumb} / ${set.name}`);
+    document.getElementById("study-title").innerText = set.name;
+
+    const contentEl = document.getElementById("study-content");
+
+    if (sub.type === "vocab") {
+        document.getElementById("study-subtitle").innerText = "Test boshlanishidan oldin so‘zlarni ko‘zdan kechirib chiqing";
+        let rowsHtml = "";
+        set.words.forEach((w, i) => {
+            rowsHtml += `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td class="word-en">${w.en}</td>
+                    <td>${w.uz}</td>
+                </tr>
+            `;
+        });
+
+        contentEl.innerHTML = `
+            <table class="word-list">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Inglizcha so‘z</th>
+                        <th>O‘zbekcha tarjimasi</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+    } else if (sub.type === "cert_topic") {
+        document.getElementById("study-subtitle").innerText = "Ushbu mavzu tarkibiga kiruvchi asosiy bo‘limlar:";
+        const listItems = set.subtopics.map(st => `<li>${st}</li>`).join("");
+        contentEl.innerHTML = `
+            <div class="note-box">
+                <h3>Mavzu rejasi va qamrovi</h3>
+                <ul class="subtopic-list">${listItems}</ul>
+            </div>
+        `;
+    } else {
+        document.getElementById("study-subtitle").innerText = "Bo‘lim haqida ma’lumot";
+        contentEl.innerHTML = `
+            <div class="note-box">
+                <h3>${set.noteTitle}</h3>
+                <p>${set.noteText}</p>
+            </div>
+        `;
+    }
+
+    switchView("study-view");
     window.scrollTo(0, 0);
 }
 
@@ -572,115 +807,277 @@ function shuffleArray(arr) {
 }
 
 function startQuiz() {
-    const setWords = vocabSets[currentSetIndex].words;
-    quizQuestions = shuffleArray(setWords).map(wordObj => {
-        const wrongPool = allTranslations.filter(t => t !== wordObj.uz);
-        const wrongOptions = shuffleArray(wrongPool).slice(0, 3);
-        const options = shuffleArray([wordObj.uz, ...wrongOptions]);
-        return {
-            en: wordObj.en,
-            correct: wordObj.uz,
-            options: options
-        };
-    });
+    const sub = subjectsConfig[currentSubjectId];
+    const set = sub.sets[currentSetIndex];
+
+    if (sub.type === "vocab") {
+        quizQuestions = shuffleArray(set.words).map(wordObj => {
+            const wrongPool = allEnglishTranslations.filter(t => t !== wordObj.uz);
+            const wrongOptions = shuffleArray(wrongPool).slice(0, 3);
+            return {
+                prompt: "Quyidagi so‘zning to‘g‘ri tarjimasini toping:",
+                word: wordObj.en,
+                correct: wordObj.uz,
+                options: shuffleArray([wordObj.uz, ...wrongOptions]),
+                explanation: `${wordObj.en} — ${wordObj.uz}`
+            };
+        });
+    } else {
+        quizQuestions = shuffleArray(set.questions).map(item => ({
+            prompt: "Masalani yeching va to‘g‘ri javobni tanlang:",
+            word: item.q,
+            correct: item.correct,
+            options: shuffleArray(item.options),
+            explanation: item.explanation || "",
+            topicId: item.topicId || set.id,
+            topicName: item.topicName || set.name
+        }));
+    }
 
     currentQIndex = 0;
     score = 0;
-    switchView('quiz-view');
+    userMistakes = [];
+    switchView("quiz-view");
+    startTimer();
     renderQuestion();
 }
 
 function renderQuestion() {
+    const total = quizQuestions.length;
     const q = quizQuestions[currentQIndex];
-    document.getElementById('quiz-progress-text').innerText = `Savol: ${currentQIndex + 1} / 25`;
-    document.getElementById('quiz-score-live').innerText = `To'g'ri: ${score}`;
-    document.getElementById('progress-fill').style.width = `${((currentQIndex) / 25) * 100}%`;
-    document.getElementById('question-word').innerText = q.en;
 
-    const optionsDiv = document.getElementById('options-container');
-    optionsDiv.innerHTML = '';
+    document.getElementById("quiz-progress-text").innerText = `Savol: ${currentQIndex + 1} / ${total}`;
+    document.getElementById("quiz-score-live").innerText = `To‘g‘ri: ${score}`;
+    document.getElementById("progress-fill").style.width = `${(currentQIndex / total) * 100}%`;
+    document.getElementById("question-prompt").innerText = q.prompt;
+    document.getElementById("question-word").innerText = q.word;
+
+    const pill = document.getElementById("question-topic-pill");
+    if (q.topicName && currentSubjectId === "cert_mocks") {
+        pill.style.display = "inline-block";
+        pill.innerText = q.topicName;
+    } else {
+        pill.style.display = "none";
+    }
+
+    const optionsDiv = document.getElementById("options-container");
+    optionsDiv.innerHTML = "";
 
     q.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'option-btn';
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
         btn.innerText = opt;
-        btn.onclick = () => handleAnswer(btn, opt, q.correct);
+        btn.onclick = () => handleAnswer(btn, opt, q);
         optionsDiv.appendChild(btn);
     });
 }
 
-function handleAnswer(selectedBtn, chosen, correct) {
-    const allBtns = document.querySelectorAll('.option-btn');
-    allBtns.forEach(b => b.disabled = true);
+function handleAnswer(selectedBtn, chosen, questionObj) {
+    const allBtns = document.querySelectorAll(".option-btn");
+    allBtns.forEach(b => (b.disabled = true));
 
-    if (chosen === correct) {
-        selectedBtn.classList.add('correct');
+    if (chosen === questionObj.correct) {
+        selectedBtn.classList.add("correct");
         score++;
-        document.getElementById('quiz-score-live').innerText = `To'g'ri: ${score}`;
+        document.getElementById("quiz-score-live").innerText = `To‘g‘ri: ${score}`;
     } else {
-        selectedBtn.classList.add('wrong');
+        selectedBtn.classList.add("wrong");
         allBtns.forEach(b => {
-            if (b.innerText === correct) b.classList.add('correct');
+            if (b.innerText === questionObj.correct) b.classList.add("correct");
+        });
+        userMistakes.push({
+            question: questionObj.word,
+            chosen: chosen,
+            correct: questionObj.correct,
+            explanation: questionObj.explanation,
+            topicId: questionObj.topicId,
+            topicName: questionObj.topicName
         });
     }
 
     setTimeout(() => {
         currentQIndex++;
-        if (currentQIndex < 25) {
+        if (currentQIndex < quizQuestions.length) {
             renderQuestion();
         } else {
             finishQuiz();
         }
-    }, 900);
+    }, 850);
 }
 
 function finishQuiz() {
-    document.getElementById('progress-fill').style.width = '100%';
-    document.getElementById('final-score').innerText = score;
+    stopTimer();
+    const sub = subjectsConfig[currentSubjectId];
+    const prog = ensureSubjectProgress(currentSubjectId);
+    const total = quizQuestions.length;
 
-    if (bestScores[currentSetIndex] === undefined || score > bestScores[currentSetIndex]) {
-        bestScores[currentSetIndex] = score;
-        localStorage.setItem('sat_best_scores', JSON.stringify(bestScores));
-    }
+    document.getElementById("progress-fill").style.width = "100%";
+    document.getElementById("final-score").innerText = score;
+    document.getElementById("final-total").innerText = `${total} tadan`;
+    document.getElementById("result-time-text").innerText = `Sarflangan vaqt: ${formatTime(elapsedSeconds)}`;
 
-    const gradeEl = document.getElementById('grade-label');
-    const msgEl = document.getElementById('unlock-message');
+    const gradeEl = document.getElementById("grade-label");
+    const certBadge = document.getElementById("cert-grade-badge");
+    const msgEl = document.getElementById("unlock-message");
 
-    if (score > 20) {
-        gradeEl.innerText = "A'lo";
-        gradeEl.style.color = "var(--success)";
-    } else if (score > 14) {
-        gradeEl.innerText = "Yaxshi, lekin takrorlash kerak";
-        gradeEl.style.color = "var(--warning)";
+    if (sub.useCertGrading) {
+        const certRes = calculateCertGrade(score, total);
+        certBadge.style.display = "inline-block";
+        certBadge.innerText = `Daraja: ${certRes.grade}`;
+        certBadge.style.color = certRes.color;
+        certBadge.style.borderColor = certRes.color;
+
+        gradeEl.innerText = certRes.label;
+        gradeEl.style.color = certRes.color;
+
+        if (prog.bestScores[currentSetIndex] === undefined || score >= prog.bestScores[currentSetIndex]) {
+            prog.bestScores[currentSetIndex] = score;
+            prog.bestGrades[currentSetIndex] = certRes.grade;
+            saveProgress();
+        }
+
+        msgEl.style.background = certRes.passed ? "#d1fae5" : "#fee2e2";
+        msgEl.style.color = certRes.passed ? "#065f46" : "#991b1b";
+        msgEl.innerText = certRes.passed
+            ? `Tabriklaymiz! Siz ${Math.round((score / total) * 100)}% natija bilan "${certRes.grade}" darajasini qayd etdingiz.`
+            : "Sertifikat darajasiga yetish uchun kamida 46% natija to‘plash kerak. Xato savollarni ko‘rib chiqib qayta urinib ko‘ring!";
     } else {
-        gradeEl.innerText = "Yomon, takrorlang";
-        gradeEl.style.color = "var(--danger)";
+        certBadge.style.display = "none";
+        if (prog.bestScores[currentSetIndex] === undefined || score > prog.bestScores[currentSetIndex]) {
+            prog.bestScores[currentSetIndex] = score;
+            saveProgress();
+        }
+
+        const ratio = score / total;
+        if (ratio >= 0.8) {
+            gradeEl.innerText = "A’lo!";
+            gradeEl.style.color = "var(--success)";
+        } else if (score >= sub.passScore) {
+            gradeEl.innerText = "Yaxshi, lekin takrorlash kerak";
+            gradeEl.style.color = "var(--warning)";
+        } else {
+            gradeEl.innerText = "Yomon, takrorlang";
+            gradeEl.style.color = "var(--danger)";
+        }
+
+        if (score >= sub.passScore) {
+            if (sub.sequentialLock && currentSetIndex + 1 === prog.unlockedCount && prog.unlockedCount < sub.sets.length) {
+                prog.unlockedCount++;
+                saveProgress();
+                msgEl.style.background = "#d1fae5";
+                msgEl.style.color = "#065f46";
+                msgEl.innerText = `Tabriklaymiz! Endi ${sub.sets[currentSetIndex + 1].name} bo‘limi ochildi!`;
+            } else {
+                msgEl.style.background = "#e0e7ff";
+                msgEl.style.color = "#3730a3";
+                msgEl.innerText = "Bo‘lim muvaffaqiyatli yakunlandi!";
+            }
+        } else {
+            msgEl.style.background = "#fee2e2";
+            msgEl.style.color = "#991b1b";
+            msgEl.innerText = `Keyingi bosqich uchun kamida ${sub.passScore} ta to‘g‘ri javob kerak. Qayta urinib ko‘ring!`;
+        }
     }
 
-    if (score > 14) {
-        if (currentSetIndex + 1 === unlockedCount && unlockedCount < vocabSets.length) {
-            unlockedCount++;
-            localStorage.setItem('sat_unlocked_sets', unlockedCount);
-            msgEl.style.background = "#d1fae5";
-            msgEl.style.color = "#065f46";
-            msgEl.innerText = `Tabriklaymiz! 14 tadan ko'p natija qayd etdingiz. Endi ${vocabSets[currentSetIndex + 1].name} bo'limi ochildi!`;
-        } else if (unlockedCount === vocabSets.length && currentSetIndex === vocabSets.length - 1) {
-            msgEl.style.background = "#d1fae5";
-            msgEl.style.color = "#065f46";
-            msgEl.innerText = "Ajoyib! Siz barcha 16 ta bo'limni muvaffaqiyatli yakunladingiz!";
+    renderRecommendationsAndMistakes();
+    switchView("result-view");
+}
+
+function renderRecommendationsAndMistakes() {
+    const recBox = document.getElementById("recommendation-box");
+    const reviewBtn = document.getElementById("review-mistakes-btn");
+    const mistakesDiv = document.getElementById("mistakes-container");
+
+    mistakesDiv.style.display = "none";
+    mistakesDiv.innerHTML = "";
+
+    if (userMistakes.length === 0) {
+        recBox.style.display = "none";
+        reviewBtn.style.display = "none";
+        return;
+    }
+
+    reviewBtn.style.display = "inline-flex";
+    reviewBtn.innerText = `❌ Xato savollarni ko‘rish (${userMistakes.length} ta)`;
+
+    // Qaysi mavzulardan xato qilinganini hisoblash
+    if (currentSubjectId === "cert_mocks" || currentSubjectId === "cert_topics") {
+        const mistakeCounts = {};
+        userMistakes.forEach(m => {
+            if (m.topicName) {
+                if (!mistakeCounts[m.topicName]) {
+                    mistakeCounts[m.topicName] = { count: 0, topicId: m.topicId };
+                }
+                mistakeCounts[m.topicName].count++;
+            }
+        });
+
+        const sortedWeakTopics = Object.entries(mistakeCounts).sort((a, b) => b[1].count - a[1].count);
+
+        if (sortedWeakTopics.length > 0) {
+            const topWeakList = sortedWeakTopics
+                .map(([name, info]) => `<li><strong>${name}</strong> — ${info.count} ta xato</li>`)
+                .join("");
+
+            const actionButtons = sortedWeakTopics
+                .map(([name, info]) => {
+                    const topicIdx = certMathTopics.findIndex(t => t.id === info.topicId);
+                    if (topicIdx !== -1) {
+                        return `<button class="btn btn-sm btn-outline" onclick="goToRecommendedTopic(${topicIdx})">📖 ${name.split(".")[0]}-mavzuni ishlash</button>`;
+                    }
+                    return "";
+                })
+                .join("");
+
+            recBox.style.display = "block";
+            recBox.innerHTML = `
+                <h4>💡 Tavsiya: Quyidagi mavzularni qayta ko‘rib chiqing</h4>
+                <p style="font-size: 0.9rem; color: #78350f; margin-bottom: 8px;">
+                    Siz ushbu mavzularda ko‘proq xatolarga yo‘l qo‘ydingiz. Mavzulashtirilgan testlar bo‘limiga o‘tib ularni mustahkamlash tavsiya etiladi:
+                </p>
+                <ul style="margin-left: 18px; font-size: 0.92rem; color: #78350f;">${topWeakList}</ul>
+                <div class="rec-actions">${actionButtons}</div>
+            `;
         } else {
-            msgEl.style.background = "#e0e7ff";
-            msgEl.style.color = "#3730a3";
-            msgEl.innerText = "Keyingi bo'lim allaqachon ochiq. Davom etishingiz mumkin!";
+            recBox.style.display = "none";
         }
     } else {
-        msgEl.style.background = "#fee2e2";
-        msgEl.style.color = "#991b1b";
-        msgEl.innerText = "Keyingi bo'limga o'tish uchun kamida 15 ta (14 tadan ko'p) savolga to'g'ri javob berishingiz kerak. So'zlarni qayta takrorlab urinib ko'ring!";
+        recBox.style.display = "none";
     }
 
-    switchView('result-view');
+    // Xatolar ro'yxatini tayyorlash
+    let mistakesHtml = `<h3 style="margin-bottom: 14px;">Xato qilingan savollar tahlili (${userMistakes.length} ta)</h3>`;
+    userMistakes.forEach((m, index) => {
+        mistakesHtml += `
+            <div class="mistake-card">
+                <div class="mistake-q">${index + 1}. ${m.question}</div>
+                <div class="mistake-user">✖ Sizning javobingiz: ${m.chosen}</div>
+                <div class="mistake-correct">✔ To‘g‘ri javob: ${m.correct}</div>
+                ${m.explanation ? `<div class="mistake-exp">💡 Izoh: ${m.explanation}</div>` : ""}
+            </div>
+        `;
+    });
+    mistakesDiv.innerHTML = mistakesHtml;
+}
+
+function toggleMistakesReview() {
+    const mistakesDiv = document.getElementById("mistakes-container");
+    const isHidden = mistakesDiv.style.display === "none";
+    mistakesDiv.style.display = isHidden ? "block" : "none";
+}
+
+function goToRecommendedTopic(topicIdx) {
+    currentSubjectId = "cert_topics";
+    openStudy(topicIdx);
+}
+
+function resetProgress() {
+    if (confirm("Barcha saqlangan natijalar va ochilgan bo‘limlar tozalanishini xohlaysizmi?")) {
+        localStorage.removeItem("edu_platform_progress_v2");
+        progressData = {};
+        showTrackView();
+    }
 }
 
 // Boshlang'ich yuklash
-renderSets();
+showTrackView();
