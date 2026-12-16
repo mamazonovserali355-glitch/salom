@@ -1,28 +1,85 @@
 // ================= 1. DESMOS BOSHQARUVI =================
 let desmosInstance = null;
 
+function mountDesmosCalculator(container) {
+  if (desmosInstance || !window.Desmos || !container) return;
+  desmosInstance = window.Desmos.GraphingCalculator(container, {
+    expressions: true,
+    keypad: true
+  });
+}
+
+function makeModalDraggable(modal, handle) {
+  if (!modal || !handle) return;
+
+  let isDragging = false;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  handle.style.cursor = "move";
+  handle.style.userSelect = "none";
+
+  handle.addEventListener("mousedown", (e) => {
+    if (e.target.closest("button")) return;
+
+    const rect = modal.getBoundingClientRect();
+    modal.style.position = "fixed";
+    modal.style.left = `${rect.left}px`;
+    modal.style.top = `${rect.top}px`;
+    modal.style.right = "auto";
+    modal.style.bottom = "auto";
+    modal.style.margin = "0";
+    modal.style.transform = "none";
+
+    isDragging = true;
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isDragging) return;
+
+    const maxX = Math.max(0, window.innerWidth - modal.offsetWidth);
+    const maxY = Math.max(0, window.innerHeight - modal.offsetHeight);
+
+    const nextLeft = Math.min(Math.max(0, e.clientX - offsetX), maxX);
+    const nextTop = Math.min(Math.max(0, e.clientY - offsetY), maxY);
+
+    modal.style.left = `${nextLeft}px`;
+    modal.style.top = `${nextTop}px`;
+  });
+
+  document.addEventListener("mouseup", () => {
+    isDragging = false;
+  });
+}
+
 function initDesmosToggle() {
   const toggleBtn = document.getElementById("desmosToggleBtn");
   const closeBtn = document.getElementById("closeDesmosBtn");
   const modal = document.getElementById("desmosModal");
+  const header = modal?.querySelector(".desmos-header");
   const container = document.getElementById("desmosCalculator");
 
   if (!toggleBtn || !modal || !container) return;
+  if (toggleBtn.dataset.desmosBound === "true") return;
+  toggleBtn.dataset.desmosBound = "true";
+
+  makeModalDraggable(modal, header);
 
   const openOrToggle = () => {
     modal.classList.toggle("hidden");
-    if (!modal.classList.contains("hidden") && !desmosInstance && window.Desmos) {
-      desmosInstance = window.Desmos.GraphingCalculator(container, {
-        expressions: true,
-        keypad: true
-      });
+    if (!modal.classList.contains("hidden")) {
+      mountDesmosCalculator(container);
+      setTimeout(() => {
+        desmosInstance?.resize();
+      }, 50);
     }
   };
 
   toggleBtn.addEventListener("click", openOrToggle);
   closeBtn?.addEventListener("click", () => modal.classList.add("hidden"));
 }
-
 // ================= 2. 44 SAVOLLIK BAZA (22 MODUL-1 + 22 MODUL-2) =================
 // type: "mcq" -> variantli | type: "input" -> foydalanuvchi javobni qo'lda yozadi
 window.SAT_MATH_TEST = {
