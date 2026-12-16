@@ -512,3 +512,6 @@ function calculateModuleScore(moduleKey) {
 }
 
 initDesmosToggle();
+document.addEventListener("DOMContentLoaded", () => {
+  initDesmosToggle();
+});
