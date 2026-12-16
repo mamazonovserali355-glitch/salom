@@ -496,7 +496,7 @@ const subjectsConfig = {
     sat_math: {
         id: "sat_math",
         title: "SAT: Math",
-        desc: "SAT Matematika bo‘limi. Yangi mavzu va testlar bosqichma-bosqich qo‘shiladi.",
+        desc: "SAT Matematika bo‘limi: Module 1 (22 savol) va Module 2 (22 savol), 35 daqiqalik taymer va Desmos kalkulyator.",
         breadcrumb: "Bosh sahifa / SAT / SAT: Math",
         type: "math",
         sequentialLock: false,
@@ -504,24 +504,30 @@ const subjectsConfig = {
         passScore: 1,
         sets: [
             {
-                name: "Modul 1: Algebra & Funksiyalar",
-                meta: "Kirish bo‘limi (testlar keyin qo‘shiladi)",
-                noteTitle: "SAT Math — Algebra va Chiziqli tenglamalar",
-                noteText: "Bu bo‘limga keyinroq SAT Math test savollari qo‘shiladi. Hozircha namunaviy sinov testini topshirib ko‘rishingiz mumkin.",
-                questions: [
-                    {
-                        q: "Agar 2x + 6 = 14 bo‘lsa, x ning qiymatini toping:",
-                        options: ["x = 4", "x = 10", "x = 3", "x = 8"],
-                        correct: "x = 4",
-                        explanation: "2x = 14 - 6 = 8 => x = 4."
-                    },
-                    {
-                        q: "f(x) = 3x - 5 funksiya uchun f(4) qiymati nechaga teng?",
-                        options: ["7", "17", "-7", "12"],
-                        correct: "7",
-                        explanation: "f(4) = 3(4) - 5 = 12 - 5 = 7."
-                    }
-                ]
+                name: "Module 1: Algebra, Functions & Slope (22 savol)",
+                meta: "35 daqiqa • MCQ + Input + Desmos",
+                noteTitle: "SAT Math — Module 1",
+                noteText: "Chiziqli tenglamalar, funksiyalar, grafik ko‘chirish, geometriya va slope mavzulari.",
+                questions: (window.SAT_MATH_TEST?.module1 || []).map(item => ({
+                    q: item.prompt,
+                    type: item.type,
+                    options: item.options || [],
+                    correct: item.answer,
+                    explanation: `${item.topic} — To‘g‘ri javob: ${item.answer}`
+                }))
+            },
+            {
+                name: "Module 2: Advanced Math, Geometry & Slope (22 savol)",
+                meta: "35 daqiqa • MCQ + Input + Desmos",
+                noteTitle: "SAT Math — Module 2",
+                noteText: "Kvadrat/ko‘rsatkichli funksiyalar, aylana, trigonometriya, nisbatlar va slope savollari.",
+                questions: (window.SAT_MATH_TEST?.module2 || []).map(item => ({
+                    q: item.prompt,
+                    type: item.type,
+                    options: item.options || [],
+                    correct: item.answer,
+                    explanation: `${item.topic} — To‘g‘ri javob: ${item.answer}`
+                }))
             }
         ]
     },
