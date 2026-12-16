@@ -470,7 +470,27 @@ window.SAT_MATH_TEST = {
     }
   ]
 };
+function openDesmosContent(container) {
+  if (!container) return;
 
+  if (window.Desmos && !desmosInstance) {
+    desmosInstance = window.Desmos.GraphingCalculator(container, {
+      expressions: true,
+      keypad: true
+    });
+    return;
+  }
+
+  if (!container.querySelector("iframe")) {
+    container.innerHTML = `
+      <iframe
+        src="https://www.desmos.com/calculator"
+        title="Desmos Calculator"
+        style="width:100%; height:100%; border:0;"
+      ></iframe>
+    `;
+  }
+}
 document.addEventListener("DOMContentLoaded", () => {
   initDesmosToggle();
 });
