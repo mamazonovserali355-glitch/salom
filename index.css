@@ -545,3 +545,41 @@ header p, .muted-text {
     font-size: 0.88rem;
     color: var(--muted);
 }
+.desmos-modal {
+  position: fixed;
+  top: 70px;
+  right: 24px;
+  width: 460px;
+  max-width: calc(100vw - 32px);
+  height: 440px;
+  max-height: calc(100vh - 100px);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.desmos-modal.hidden {
+  display: none;
+}
+
+.desmos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  font-weight: 600;
+}
+
+.desmos-body {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+}
