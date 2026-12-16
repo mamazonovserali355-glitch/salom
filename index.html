@@ -5,19 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SAT & Milliy Sertifikat Platformasi</title>
     <link rel="stylesheet" href="index.css">
-    <!-- Tepada o'ng tomonda turadigan tugma -->
+    <!-- Agar Desmos API skriptingiz bo'lsa, shu yerga ulang -->
+    <!-- <script src="https://www.desmos.com/api/v1.9/calculator.js?apiKey=YOUR_KEY"></script> -->
+</head>
+<body>
+
+<!-- Tepada o'ng tomonda turadigan tugma -->
 <button id="desmosToggleBtn" type="button" class="desmos-btn">Desmos</button>
 
 <!-- Bosilganda chiqib keladigan suzuvchi oyna -->
 <div id="desmosModal" class="desmos-modal hidden">
-  <div class="desmos-header">
-    <span>Desmos Graphing Calculator</span>
-    <button id="closeDesmosBtn" type="button">✕</button>
-  </div>
-  <div id="desmosCalculator" class="desmos-body"></div>
+    <div class="desmos-header">
+        <span>Desmos Graphing Calculator</span>
+        <button id="closeDesmosBtn" type="button">✕</button>
+    </div>
+    <div id="desmosCalculator" class="desmos-body"></div>
 </div>
-</head>
-<body>
 
 <div class="container">
     <header>
@@ -186,8 +189,9 @@
     </div>
 </div>
 
+<!-- Skriptlar tartibi muhim: ma'lumot fayllari oldin, index.js oxirida -->
 <script src="cert-math-data.js"></script>
-    <script src="sat-math-test.js"></script>
+<script src="sat-math-test.js"></script>
 <script src="index.js"></script>
 </body>
 </html>
