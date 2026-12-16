@@ -333,3 +333,97 @@ window.SAT_MATH_TEST = {
       id: "M2-13",
       type: "mcq",
       topic: "Exponential y
+        {
+      id: "M2-13",
+      type: "mcq",
+      topic: "Exponential y-Intercept",
+      prompt: "What is the y-intercept of the graph of y = (8/13)^(x + 1) in the xy-plane?",
+      options: ["(8, 13)", "(0, 13)", "(0, 8)", "(0, 8/13)"],
+      answer: "(0, 8/13)"
+    },
+    {
+      id: "M2-14",
+      type: "mcq",
+      topic: "Rate & Cost Function",
+      prompt: "Equipment rental costs $390 for the first day and $195 for each additional day. Equation for x days (x <= 10)?",
+      options: [
+        "y = 390x + 195",
+        "y = 195x + 195",
+        "y = 390x - 195",
+        "y = 195x + 390"
+      ],
+      answer: "y = 195x + 195"
+    },
+    {
+      id: "M2-15",
+      type: "input",
+      topic: "Radical Simplification",
+      prompt: "√(486 + 44√2) = r + √p for positive integers r and p. What is r + p?",
+      answer: "24"
+    },
+    {
+      id: "M2-16",
+      type: "mcq",
+      topic: "Compound Percent Change",
+      prompt: "Population rose 20% in 2022 and 17% in 2023. Ratio of 2021 to 2023 population (t) is closest to:",
+      options: ["0.712", "0.730", "1.370", "1.404"],
+      answer: "0.712"
+    },
+    {
+      id: "M2-17",
+      type: "input",
+      topic: "Trigonometry",
+      prompt: "In right triangle XYZ with altitude YR to XZ, sin(a°) = 12/13. What is tan(b°)? (Write as decimal, e.g. 2.4)",
+      answer: "2.4"
+    },
+    {
+      id: "M2-18",
+      type: "mcq",
+      topic: "Equivalent Quadratic Form",
+      prompt: "Which equivalent form of y = x² - 8x + 12 displays the x-intercepts as constants?",
+      options: [
+        "y = (x - 4)² - 4",
+        "y = (x - 6)(x - 2)",
+        "y = x(x - 8) + 12",
+        "y - 12 = x(x - 8)"
+      ],
+      answer: "y = (x - 6)(x - 2)"
+    },
+
+    // --- Qo'shimcha mavzular: SLOPE & X/Y-INTERCEPT ---
+    {
+      id: "M2-19",
+      type: "input",
+      topic: "Slope from Intercepts",
+      prompt: "A line has an x-intercept at (6, 0) and a y-intercept at (0, -3). What is its slope?",
+      answer: "0.5"
+    },
+    {
+      id: "M2-20",
+      type: "mcq",
+      topic: "Slope & Rate of Change",
+      prompt: "A line passes through (-4, 9) and (2, -3). What is the slope of this line?",
+      options: ["-2", "2", "-0.5", "0.5"],
+      answer: "-2"
+    },
+    {
+      id: "M2-21",
+      type: "input",
+      topic: "Missing Coordinate via Slope",
+      prompt: "Points (1, 5) and (4, k) lie on a line with slope 3. What is the value of k?",
+      answer: "14"
+    },
+    {
+      id: "M2-22",
+      type: "mcq",
+      topic: "Zero & Undefined Slope",
+      prompt: "What is the slope of a horizontal line passing through (5, -9)?",
+      options: ["0", "5", "-9", "Undefined"],
+      answer: "0"
+    }
+  ]
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  initDesmosToggle();
+});
