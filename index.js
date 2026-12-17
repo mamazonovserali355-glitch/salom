@@ -1105,9 +1105,119 @@ function isCorrectAnswer(questionObj, chosen) {
     return !Number.isNaN(na) && !Number.isNaN(nb) && Math.abs(na - nb) < 1e-3;
 }
 
+
+// ================= BLUEBOOK SAT MATH HOLATI =================
+let isBluebookMode = false;
+let bbModule = 1; // 1 yoki 2
+let bbDifficulty = "hard"; // "hard" (17+) yoki "easy" (<17)
+let bbM1Correct = 0;
+let bbAnswers = {}; // { "M1-01": "25" }
+let bbMarked = {};  // { "M1-01": true }
+let bbM1Questions = [];
+let bbM2Questions = [];
+let countdownInterval = null;
+let remainingSeconds = 35 * 60;
+
+function stopTimer() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+    if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+    }
+}
+
+function startBluebookTimer() {
+    stopTimer();
+    remainingSeconds = 35 * 60;
+    const timerEl = document.getElementById("quiz-timer");
+    timerEl.innerText = `⏱ ${formatTime(remainingSeconds)}`;
+    countdownInterval = setInterval(() => {
+        remainingSeconds--;
+        if (remainingSeconds <= 0) {
+            remainingSeconds = 0;
+            timerEl.innerText = "⏱ 00:00";
+            stopTimer();
+            submitCurrentModule(true);
+            return;
+        }
+        timerEl.innerText = `⏱ ${formatTime(remainingSeconds)}`;
+    }, 1000);
+}
+
+// 800 ballik adaptiv SAT Math ballini hisoblash
+function calculateSatMathScore(m1Correct, m2Correct, difficulty) {
+    if (difficulty === "hard") {
+        // 1-modulda 17+ to'g'ri -> 2-modul qiyin -> 520..800 oraliq
+        const total = m1Correct + m2Correct; // 17..44
+        const raw = 500 + ((total - 17) / 27) * 300;
+        return Math.min(800, Math.max(500, Math.round(raw / 10) * 10));
+    } else {
+        // 1-modulda <17 to'g'ri -> 2-modul oson -> 200..600 oraliq
+        const total = m1Correct + m2Correct; // 0..38
+        const raw = 200 + (total / 38) * 400;
+        return Math.min(600, Math.max(200, Math.round(raw / 10) * 10));
+    }
+}
+
 function startQuiz() {
     const sub = subjectsConfig[currentSubjectId];
     const set = sub.sets[currentSetIndex];
+
+    // Agar SAT Math bo'lsa -> Bluebook rejimini yoqamiz
+    if (currentSubjectId === "sat_math") {
+        isBluebookMode = true;
+        bbModule = 1;
+        bbM1Correct = 0;
+        bbAnswers = {};
+        bbMarked = {};
+        userMistakes = [];
+
+        bbM1Questions = (window.SAT_MATH_TEST?.module1 || []).map(item => ({
+            id: item.id,
+            prompt: item.type === "input" ? "Masalani yeching va javobni kiriting:" : "Masalani yeching va to‘g‘ri javobni tanlang:",
+            word: item.prompt,
+            type: item.type || "mcq",
+            correct: item.answer,
+            options: item.options || [],
+            explanation: `${item.topic} — To‘g‘ri javob: ${item.answer}`,
+            topicName: item.topic
+        }));
+
+        bbM2Questions = (window.SAT_MATH_TEST?.module2 || []).map(item => ({
+            id: item.id,
+            prompt: item.type === "input" ? "Masalani yeching va javobni kiriting:" : "Masalani yeching va to‘g‘ri javobni tanlang:",
+            word: item.prompt,
+            type: item.type || "mcq",
+            correct: item.answer,
+            options: item.options || [],
+            explanation: `${item.topic} — To‘g‘ri javob: ${item.answer}`,
+            topicName: item.topic
+        }));
+
+        quizQuestions = bbM1Questions;
+        currentQIndex = 0;
+        score = 0;
+
+        document.getElementById("bluebook-controls").style.display = "block";
+        document.getElementById("quiz-score-live").style.display = "none";
+        document.getElementById("quiz-module-badge").style.display = "inline-block";
+        document.getElementById("mark-review-btn").style.display = "inline-flex";
+
+        switchView("quiz-view");
+        startBluebookTimer();
+        renderQuestion();
+        return;
+    }
+
+    // Oddiy rejim (SAT English & Milliy Sertifikat)
+    isBluebookMode = false;
+    document.getElementById("bluebook-controls").style.display = "none";
+    document.getElementById("quiz-score-live").style.display = "inline";
+    document.getElementById("quiz-module-badge").style.display = "none";
+    document.getElementById("mark-review-btn").style.display = "none";
 
     if (sub.type === "vocab") {
         quizQuestions = shuffleArray(set.words).map(wordObj => {
@@ -1124,9 +1234,7 @@ function startQuiz() {
         });
     } else {
         quizQuestions = shuffleArray(set.questions || []).map(item => ({
-            prompt: item.type === "input"
-                ? "Masalani yeching va javobni kiriting:"
-                : "Masalani yeching va to‘g‘ri javobni tanlang:",
+            prompt: item.type === "input" ? "Masalani yeching va javobni kiriting:" : "Masalani yeching va to‘g‘ri javobni tanlang:",
             word: item.q,
             type: item.type || "mcq",
             correct: item.correct,
@@ -1135,13 +1243,6 @@ function startQuiz() {
             topicId: item.topicId || set.id,
             topicName: item.topicName || set.name
         }));
-    }
-
-    if (!quizQuestions || quizQuestions.length === 0) {
-        alert("Bu bo‘lim savollari hali yuklanmadi. sat-math-test.js faylini tekshiring.");
-        stopTimer();
-        showSubjectHome();
-        return;
     }
 
     currentQIndex = 0;
@@ -1158,13 +1259,12 @@ function renderQuestion() {
     if (!q) return;
 
     document.getElementById("quiz-progress-text").innerText = `Savol: ${currentQIndex + 1} / ${total}`;
-    document.getElementById("quiz-score-live").innerText = `To‘g‘ri: ${score}`;
-    document.getElementById("progress-fill").style.width = `${(currentQIndex / total) * 100}%`;
+    document.getElementById("progress-fill").style.width = `${((currentQIndex + 1) / total) * 100}%`;
     document.getElementById("question-prompt").innerText = q.prompt;
     document.getElementById("question-word").innerText = q.word;
 
     const pill = document.getElementById("question-topic-pill");
-    if (q.topicName && currentSubjectId === "cert_mocks") {
+    if (q.topicName && (currentSubjectId === "cert_mocks" || isBluebookMode)) {
         pill.style.display = "inline-block";
         pill.innerText = q.topicName;
     } else {
@@ -1174,37 +1274,64 @@ function renderQuestion() {
     const optionsDiv = document.getElementById("options-container");
     optionsDiv.innerHTML = "";
 
-    if (q.type === "input") {
-        optionsDiv.innerHTML = `
-            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; width:100%;">
-                <input
-                    type="text"
-                    id="manual-question-input"
-                    placeholder="Javobni kiriting (masalan: 25 yoki 0.25)"
-                    style="padding:11px 14px; border:1px solid #cbd5e1; border-radius:8px; min-width:240px; font-size:1rem;"
-                />
-                <button type="button" class="btn btn-primary" id="submit-manual-answer-btn">Tekshirish</button>
-            </div>
-        `;
-        const inputEl = document.getElementById("manual-question-input");
-        const submitBtn = document.getElementById("submit-manual-answer-btn");
+    // BLUEBOOK SAT MATH RENDER
+    if (isBluebookMode) {
+        const modBadge = document.getElementById("quiz-module-badge");
+        modBadge.innerText = bbModule === 1
+            ? "Module 1 (22 savol)"
+            : `Module 2 — ${bbDifficulty === "hard" ? "Hard (Qiyin)" : "Easy (Osonroq)"}`;
 
-        const submitManual = () => {
-            const val = inputEl.value.trim();
-            if (!val) return;
-            inputEl.disabled = true;
-            submitBtn.disabled = true;
-            handleAnswer(submitBtn, val, q);
-        };
+        const markBtn = document.getElementById("mark-review-btn");
+        const isMarked = !!bbMarked[q.id];
+        markBtn.classList.toggle("marked", isMarked);
+        markBtn.innerText = isMarked ? "🚩 Belgilangan" : "🚩 Mark for Review";
 
-        submitBtn.onclick = submitManual;
-        inputEl.onkeydown = (e) => {
-            if (e.key === "Enter") submitManual();
-        };
-        inputEl.focus();
+        const savedVal = bbAnswers[q.id] ?? "";
+
+        if (q.type === "input") {
+            optionsDiv.innerHTML = `
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; width:100%;">
+                    <input
+                        type="text"
+                        id="manual-question-input"
+                        value="${savedVal}"
+                        placeholder="Javobni kiriting (masalan: 25 yoki 1/2 yoki 0.5)"
+                        style="padding:12px 14px; border:2px solid #cbd5e1; border-radius:10px; min-width:260px; font-size:1rem;"
+                    />
+                    <span class="muted-text" style="font-size:0.85rem;">Javob avtomatik saqlanadi</span>
+                </div>
+            `;
+            const inputEl = document.getElementById("manual-question-input");
+            inputEl.addEventListener("input", () => {
+                const v = inputEl.value.trim();
+                if (v) bbAnswers[q.id] = v;
+                else delete bbAnswers[q.id];
+                renderBluebookDots();
+            });
+        } else {
+            q.options.forEach(opt => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn" + (savedVal === opt ? " selected" : "");
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    bbAnswers[q.id] = opt;
+                    document.querySelectorAll(".option-btn").forEach(b => b.classList.remove("selected"));
+                    btn.classList.add("selected");
+                    renderBluebookDots();
+                };
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        document.getElementById("prev-q-btn").disabled = currentQIndex === 0;
+        document.getElementById("next-q-btn").style.display = currentQIndex < total - 1 ? "inline-flex" : "none";
+        document.getElementById("submit-module-btn").innerText = bbModule === 1 ? "2-modulga o‘tish →" : "Imtihonni yakunlash ✓";
+        renderBluebookDots();
         return;
     }
 
+    // ODDIY REJIM RENDER
+    document.getElementById("quiz-score-live").innerText = `To‘g‘ri: ${score}`;
     q.options.forEach(opt => {
         const btn = document.createElement("button");
         btn.className = "option-btn";
@@ -1214,37 +1341,133 @@ function renderQuestion() {
     });
 }
 
-function handleAnswer(selectedBtn, chosen, questionObj) {
-    const allBtns = document.querySelectorAll(".option-btn");
-    allBtns.forEach(b => (b.disabled = true));
+function renderBluebookDots() {
+    const dotsDiv = document.getElementById("question-nav-dots");
+    if (!dotsDiv) return;
+    dotsDiv.innerHTML = "";
+    quizQuestions.forEach((item, i) => {
+        const d = document.createElement("button");
+        d.type = "button";
+        d.className = "nav-dot";
+        if (bbAnswers[item.id]) d.classList.add("answered");
+        if (bbMarked[item.id]) d.classList.add("marked");
+        if (i === currentQIndex) d.classList.add("current");
+        d.innerText = i + 1;
+        d.onclick = () => {
+            currentQIndex = i;
+            renderQuestion();
+        };
+        dotsDiv.appendChild(d);
+    });
+}
 
-    const right = isCorrectAnswer(questionObj, chosen);
+function toggleMarkReview() {
+    const q = quizQuestions[currentQIndex];
+    if (!q) return;
+    bbMarked[q.id] = !bbMarked[q.id];
+    renderQuestion();
+}
 
-    if (right) {
-        selectedBtn?.classList.add("correct");
-        score++;
-        document.getElementById("quiz-score-live").innerText = `To‘g‘ri: ${score}`;
-    } else {
-        selectedBtn?.classList.add("wrong");
-        allBtns.forEach(b => {
-            if (b.innerText === questionObj.correct) b.classList.add("correct");
-        });
-        userMistakes.push({
-            question: questionObj.word,
-            chosen: chosen,
-            correct: questionObj.correct,
-            explanation: questionObj.explanation,
-            topicId: questionObj.topicId,
-            topicName: questionObj.topicName
-        });
+function prevBluebookQuestion() {
+    if (currentQIndex > 0) {
+        currentQIndex--;
+        renderQuestion();
+    }
+}
+
+function nextBluebookQuestion() {
+    if (currentQIndex < quizQuestions.length - 1) {
+        currentQIndex++;
+        renderQuestion();
+    }
+}
+
+function submitCurrentModule(fromTimer = false) {
+    const unanswered = quizQuestions.filter(q => !bbAnswers[q.id]).length;
+    if (!fromTimer && unanswered > 0) {
+        const ok = confirm(`Sizda ${unanswered} ta javob berilmagan savol bor. Baribir ${bbModule === 1 ? "2-modulga o‘tishni" : "imtihonni yakunlashni"} xohlaysizmi?`);
+        if (!ok) return;
     }
 
-    setTimeout(() => {
-        currentQIndex++;
-        if (currentQIndex < quizQuestions.length) {
-            renderQuestion();
+    // 1-modul yakunlanganda javoblarni qabul qilib, 2-modulga yo'naltiramiz
+    if (bbModule === 1) {
+        bbM1Correct = 0;
+        bbM1Questions.forEach(q => {
+            const chosen = bbAnswers[q.id] || "(Javob berilmagan)";
+            if (isCorrectAnswer(q, bbAnswers[q.id])) {
+                bbM1Correct++;
+            } else {
+                userMistakes.push({
+                    question: `[M1] ${q.word}`,
+                    chosen,
+                    correct: q.correct,
+                    explanation: q.explanation
+                });
+            }
+        });
+
+        bbDifficulty = bbM1Correct >= 17 ? "hard" : "easy";
+        bbModule = 2;
+        quizQuestions = bbM2Questions;
+        currentQIndex = 0;
+
+        alert(
+            bbDifficulty === "hard"
+                ? `1-modul yakunlandi! Keyingi bosqich: Module 2 (Hard / Yuqori daraja — max 800 ball).`
+                : `1-modul yakunlandi! Keyingi bosqich: Module 2 (Easy / Osonroq daraja — max 600 ball).`
+        );
+
+        startBluebookTimer();
+        renderQuestion();
+        return;
+    }
+
+    // 2-modul yakunlanganda barchasini hisoblab 800 ballik natijani chiqaramiz
+    stopTimer();
+    let m2Correct = 0;
+    bbM2Questions.forEach(q => {
+        const chosen = bbAnswers[q.id] || "(Javob berilmagan)";
+        if (isCorrectAnswer(q, bbAnswers[q.id])) {
+            m2Correct++;
         } else {
-            finishQuiz();
+            userMistakes.push({
+                question: `[M2] ${q.word}`,
+                chosen,
+                correct: q.correct,
+                explanation: q.explanation
+            });
         }
-    }, 850);
+    });
+
+    const satScore = calculateSatMathScore(bbM1Correct, m2Correct, bbDifficulty);
+    const totalCorrect = bbM1Correct + m2Correct;
+    const prog = ensureSubjectProgress("sat_math");
+    if (prog.bestScores[0] === undefined || satScore > prog.bestScores[0]) {
+        prog.bestScores[0] = satScore;
+        saveProgress();
+    }
+
+    document.getElementById("progress-fill").style.width = "100%";
+    document.getElementById("final-score").innerText = satScore;
+    document.getElementById("final-total").innerText = "800 dan";
+    document.getElementById("result-time-text").innerText =
+        `Module 1: ${bbM1Correct}/22 • Module 2 (${bbDifficulty === "hard" ? "Hard" : "Easy"}): ${m2Correct}/22 • Jami: ${totalCorrect}/44`;
+
+    const certBadge = document.getElementById("cert-grade-badge");
+    certBadge.style.display = "inline-block";
+    certBadge.innerText = bbDifficulty === "hard" ? "Yo‘nalish: Module 2 Hard" : "Yo‘nalish: Module 2 Easy";
+
+    const gradeEl = document.getElementById("grade-label");
+    gradeEl.innerText = `SAT Math taxminiy ball: ${satScore} / 800`;
+    gradeEl.style.color = satScore >= 700 ? "var(--success)" : satScore >= 550 ? "var(--warning)" : "var(--danger)";
+
+    const msgEl = document.getElementById("unlock-message");
+    msgEl.style.background = "#e0e7ff";
+    msgEl.style.color = "#3730a3";
+    msgEl.innerText = bbM1Correct >= 17
+        ? "1-modulda 17+ to‘g‘ri topganingiz uchun qiyinroq 2-modul berildi va maksimal 800 ballik shkalada baholandi."
+        : "1-modulda 17 tadan kam to‘g‘ri topganingiz uchun osonroq 2-modul berildi (maksimal 600 ballik shkala).";
+
+    renderRecommendationsAndMistakes();
+    switchView("result-view");
 }
