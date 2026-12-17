@@ -140,25 +140,45 @@
         </div>
     </div>
 
-    <!-- 3. TEST JARAYONI -->
+    
+    <!-- 3. TEST JARAYONI (Bluebook & Oddiy rejim) -->
     <div id="quiz-view" class="view">
         <div class="quiz-top">
             <button class="btn btn-secondary btn-sm" onclick="showSubjectHome()">✕ Chiqish</button>
-            <span id="quiz-progress-text" class="bold-text">Savol: 1 / 25</span>
-            <span id="quiz-timer" class="timer-badge">⏱ 00:00</span>
+            <span id="quiz-module-badge" class="badge badge-open" style="display:none;">Module 1</span>
+            <span id="quiz-progress-text" class="bold-text">Savol: 1 / 22</span>
+            <span id="quiz-timer" class="timer-badge">⏱ 35:00</span>
             <span id="quiz-score-live" class="score-live">To‘g‘ri: 0</span>
         </div>
         <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
 
         <div class="question-box">
-            <span id="question-topic-pill" class="topic-pill" style="display:none;"></span>
+            <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:8px;">
+                <span id="question-topic-pill" class="topic-pill" style="display:none;"></span>
+                <button type="button" id="mark-review-btn" class="btn btn-ghost btn-sm" style="display:none;" onclick="toggleMarkReview()">
+                    🚩 Mark for Review
+                </button>
+            </div>
             <p class="muted-text" id="question-prompt">Savol:</p>
             <div class="question-word" id="question-word">Word</div>
         </div>
 
         <div class="options-grid" id="options-container"></div>
-    </div>
 
+        <!-- Bluebook navigatsiya paneli (faqat SAT Math da ko'rinadi) -->
+        <div id="bluebook-controls" style="display:none; margin-top:24px; padding-top:16px; border-top:1px solid var(--border);">
+            <div id="question-nav-dots" class="nav-dots"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px;">
+                <button type="button" class="btn btn-secondary" id="prev-q-btn" onclick="prevBluebookQuestion()">← Oldingi</button>
+                <div style="display:flex; gap:10px;">
+                    <button type="button" class="btn btn-primary" id="next-q-btn" onclick="nextBluebookQuestion()">Keyingi →</button>
+                    <button type="button" class="btn btn-primary" id="submit-module-btn" style="background:#059669;" onclick="submitCurrentModule()">
+                        Modulni yakunlash →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
     <!-- 4. NATIJA VA XATOLAR TAHLILI OYNASI -->
     <div id="result-view" class="view">
         <div class="result-box">
