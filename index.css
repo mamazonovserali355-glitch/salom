@@ -583,3 +583,57 @@ header p, .muted-text {
   height: 100%;
   min-height: 360px;
 }
+/* Bluebook SAT Math uslublari */
+.option-btn.selected {
+    background: #eef2ff;
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.nav-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+}
+
+.nav-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    position: relative;
+    transition: 0.15s;
+}
+
+.nav-dot.answered {
+    background: #e0e7ff;
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.nav-dot.current {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.nav-dot.marked::after {
+    content: "🚩";
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    font-size: 11px;
+}
+
+#mark-review-btn.marked {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+}
