@@ -590,6 +590,8 @@ let score = 0;
 let userMistakes = [];
 let elapsedSeconds = 0;
 let timerInterval = null;
+let countdownInterval = null;
+let remainingSeconds = 35 * 60;
 
 const allEnglishTranslations = satEnglishSets.flatMap(s => s.words.map(w => w.uz));
 
@@ -1107,8 +1109,8 @@ let bbAnswers = {}; // { "M1-01": "25" }
 let bbMarked = {};  // { "M1-01": true }
 let bbM1Questions = [];
 let bbM2Questions = [];
-let countdownInterval = null;
-let remainingSeconds = 35 * 60;
+countdownInterval = null;
+remainingSeconds = 35 * 60;
 
 function stopTimer() {
     if (timerInterval) {
