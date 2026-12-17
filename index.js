@@ -624,14 +624,6 @@ function startTimer() {
         document.getElementById("quiz-timer").innerText = `⏱ ${formatTime(elapsedSeconds)}`;
     }, 1000);
 }
-
-function showTrackView() {
-    stopTimer();
-    setBreadcrumb("Bosh sahifa");
-    updateSummaries();
-    switchView("track-view");
-}
-
 function openSatMenu() {
     stopTimer();
     setBreadcrumb("Bosh sahifa / SAT");
