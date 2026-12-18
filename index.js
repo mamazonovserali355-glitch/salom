@@ -493,10 +493,10 @@ const subjectsConfig = {
         passScore: 15,
         sets: satEnglishSets
     },
-    sat_math: {
+sat_math: {
         id: "sat_math",
-        title: "SAT: Math",
-        desc: "SAT Matematika bo‘limi: Module 1 (22 savol) va Module 2 (22 savol), 35 daqiqalik taymer va Desmos kalkulyator.",
+        title: "SAT: Math (Bluebook Mode)",
+        desc: "Bitta to‘liq adaptiv test: Module 1 (22 savol) + Module 2 (22 savol), 35 daqiqalik taymer va 800 ballik baholash.",
         breadcrumb: "Bosh sahifa / SAT / SAT: Math",
         type: "math",
         sequentialLock: false,
@@ -504,30 +504,14 @@ const subjectsConfig = {
         passScore: 1,
         sets: [
             {
-                name: "Module 1: Algebra, Functions & Slope (22 savol)",
-                meta: "35 daqiqa • MCQ + Input + Desmos",
-                noteTitle: "SAT Math — Module 1",
-                noteText: "Chiziqli tenglamalar, funksiyalar, grafik ko‘chirish, geometriya va slope mavzulari.",
-                questions: (window.SAT_MATH_TEST?.module1 || []).map(item => ({
-                    q: item.prompt,
-                    type: item.type,
-                    options: item.options || [],
-                    correct: item.answer,
-                    explanation: `${item.topic} — To‘g‘ri javob: ${item.answer}`
-                }))
-            },
-            {
-                name: "Module 2: Advanced Math, Geometry & Slope (22 savol)",
-                meta: "35 daqiqa • MCQ + Input + Desmos",
-                noteTitle: "SAT Math — Module 2",
-                noteText: "Kvadrat/ko‘rsatkichli funksiyalar, aylana, trigonometriya, nisbatlar va slope savollari.",
-                questions: (window.SAT_MATH_TEST?.module2 || []).map(item => ({
-                    q: item.prompt,
-                    type: item.type,
-                    options: item.options || [],
-                    correct: item.answer,
-                    explanation: `${item.topic} — To‘g‘ri javob: ${item.answer}`
-                }))
+                name: "SAT Math — Full Adaptive Test (2 Modul, 44 savol)",
+                meta: "2 × 35 daqiqa • MCQ + Input + Desmos • 800 ball",
+                noteTitle: "Bluebook SAT Math qoidalari",
+                noteText: "Javob belgilaganda darhol to‘g‘ri/xato ko‘rsatilmaydi. Istalgan savolga qaytib javobni o‘zgartirishingiz mumkin. 1-modulda 17+ to‘g‘ri topsangiz 2-modul qiyinroq (800 ballgacha), 17 dan kam bo‘lsa osonroq (600 ballgacha) bo‘ladi.",
+                questions: [
+                    ...(window.SAT_MATH_TEST?.module1 || []),
+                    ...(window.SAT_MATH_TEST?.module2 || [])
+                ]
             }
         ]
     },
