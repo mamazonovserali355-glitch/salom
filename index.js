@@ -1080,7 +1080,6 @@ function resetProgress() {
 }
 
 // Boshlang'ich yuklash
-showTrackView();
 function isCorrectAnswer(questionObj, chosen) {
     const a = String(chosen ?? "").trim().replace(/\s+/g, "").toLowerCase();
     const b = String(questionObj.correct ?? "").trim().replace(/\s+/g, "").toLowerCase();
@@ -1099,6 +1098,8 @@ function isCorrectAnswer(questionObj, chosen) {
     return !Number.isNaN(na) && !Number.isNaN(nb) && Math.abs(na - nb) < 1e-3;
 }
 
+// Boshlang'ich yuklash
+showTrackView();
 
 // ================= BLUEBOOK SAT MATH HOLATI =================
 let isBluebookMode = false;
