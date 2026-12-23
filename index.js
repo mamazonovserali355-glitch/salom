@@ -512,6 +512,14 @@ const subjectsConfig = {
                     ...(window.SAT_MATH_TEST?.module1 || []),
                     ...(window.SAT_MATH_TEST?.module2 || [])
                 ]
+            },
+            {
+                name: "SAT Adaptive Math — Bank v2 (M1 → M2 Easy/Hard)",
+                meta: "Adaptiv bank • MCQ + Input • 17+ chegarali",
+                useAdaptiveBank: true,
+                noteTitle: "Yangi adaptiv bank qoidalari",
+                noteText: "Module 1 yakunida natijaga qarab Module 2 Hard yoki Easy banki yuklanadi.",
+                questions: []
             }
         ]
     },
@@ -536,7 +544,6 @@ const subjectsConfig = {
         sets: typeof certMathMocks !== "undefined" ? certMathMocks : []
     }
 };
-
 let progressData = JSON.parse(localStorage.getItem("edu_platform_progress_v2")) || {};
 
 let currentSubjectId = "sat_english";
