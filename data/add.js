@@ -25,3 +25,8 @@ const runner = new AdaptiveSatRunner({
 });
 
 runner.render();
+window.SAT_ADAPTIVE_BANK = {
+  module1: [M1_TEST_01],
+  module2_easy: [M2_EASY_01],
+  module2_hard: [M2_HARD_01]
+};
