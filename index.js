@@ -566,6 +566,9 @@ let bbAnswers = {}; // { "M1-01": "25" }
 let bbMarked = {};  // { "M1-01": true }
 let bbM1Questions = [];
 let bbM2Questions = [];
+let bbAdaptiveEasyQuestions = [];
+let bbAdaptiveHardQuestions = [];
+let bbUsingAdaptiveBank = false;
 
 const allEnglishTranslations = satEnglishSets.flatMap(s => s.words.map(w => w.uz));
 
