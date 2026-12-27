@@ -9,8 +9,6 @@ window.SAT_ADAPTIVE_BANK = {
   module2_easy: [M2_EASY_01],
   module2_hard: [M2_HARD_01]
 };
-import { AdaptiveSatRunner } from "./js/adaptive-test.js";
-
 const container = document.getElementById("sat-app");
 const statusBox = document.getElementById("sat-status");
 
